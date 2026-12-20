@@ -184,7 +184,7 @@
 
   <div class="overlay hidden" id="evoOverlay" style="background:rgba(5,5,16,0.94); z-index:20;">
     <div style="width:100%; max-width:360px; text-align:center;">
-      <div style="font-size:18px; font-weight:900; color:#ff4d4d; margin-bottom:10px; text-shadow:0 0 12px rgba(255,42,95,0.7);">🔥 100점 돌파! 국어쌤 각성 진화!!</div>
+      <div id="evoTitle" style="font-size:18px; font-weight:900; color:#ff4d4d; margin-bottom:10px; text-shadow:0 0 12px rgba(255,42,95,0.7);">🔥 100점 돌파! 국어쌤 각성 진화!!</div>
       <video id="evoVideo" src="teacher-evo.mp4" playsinline autoplay muted style="width:100%; border-radius:18px; border:2px solid #ff2a5f; box-shadow:0 0 32px rgba(255,42,95,0.6); display:block; margin:0 auto 12px;"></video>
       <button class="icon-btn" id="btnSkipEvo" style="padding:0 18px; height:40px;">바로 계속하기 ⚡</button>
     </div>
@@ -260,6 +260,7 @@
   const faceMuscleImg = new Image();
   faceMuscleImg.src = 'face_muscle.png';
   const evoOverlay = document.getElementById('evoOverlay');
+  const evoTitle = document.getElementById('evoTitle');
   const evoVideo = document.getElementById('evoVideo');
   const btnSkipEvo = document.getElementById('btnSkipEvo');
 
@@ -579,6 +580,13 @@
             addBoom(player.x, player.y, '#facc15', 36);
             comboPill.textContent = '💪 1000점 돌파! 근육 만렙 최종 진화 국어쌤!!';
             comboPill.classList.add('show');
+            state = 'cutscene';
+            player.firing = false;
+            evoTitle.textContent = '💪 1000점 돌파! 근육 만렙 최종 진화!!';
+            evoVideo.src = 'teacher-muscle.mp4';
+            evoOverlay.classList.remove('hidden');
+            evoVideo.currentTime = 0;
+            evoVideo.play().catch(() => {});
           } else if (score >= 300 && evoLevel < 3) {
             evoLevel = 3; evoBannerTimer = 3.0; shake = 12;
             addBoom(player.x, player.y, '#facc15', 28);
@@ -591,6 +599,8 @@
             comboPill.classList.add('show');
             state = 'cutscene';
             player.firing = false;
+            evoTitle.textContent = '🔥 100점 돌파! 국어쌤 각성 진화!!';
+            evoVideo.src = 'teacher-evo.mp4';
             evoOverlay.classList.remove('hidden');
             evoVideo.currentTime = 0;
             evoVideo.play().catch(() => {});
