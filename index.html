@@ -181,6 +181,14 @@
       <button class="btn-primary" id="btnRestart">다시 쏘기 ⚡</button>
     </div>
   </div>
+
+  <div class="overlay hidden" id="evoOverlay" style="background:rgba(5,5,16,0.94); z-index:20;">
+    <div style="width:100%; max-width:360px; text-align:center;">
+      <div style="font-size:18px; font-weight:900; color:#ff4d4d; margin-bottom:10px; text-shadow:0 0 12px rgba(255,42,95,0.7);">🔥 100점 돌파! 국어쌤 각성 진화!!</div>
+      <video id="evoVideo" src="teacher-evo.mp4" playsinline autoplay muted style="width:100%; border-radius:18px; border:2px solid #ff2a5f; box-shadow:0 0 32px rgba(255,42,95,0.6); display:block; margin:0 auto 12px;"></video>
+      <button class="icon-btn" id="btnSkipEvo" style="padding:0 18px; height:40px;">바로 계속하기 ⚡</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -247,6 +255,11 @@
 
   const faceImg = new Image();
   faceImg.src = 'face.jpg';
+  const faceEvoImg = new Image();
+  faceEvoImg.src = 'face_evo.png';
+  const evoOverlay = document.getElementById('evoOverlay');
+  const evoVideo = document.getElementById('evoVideo');
+  const btnSkipEvo = document.getElementById('btnSkipEvo');
 
   let W = 390, H = 760, DPR = 1;
   function resize() {
@@ -309,10 +322,24 @@
   });
   btnMode.textContent = '연속빔';
 
+  function finishEvoCutscene() {
+    evoVideo.pause();
+    evoOverlay.classList.add('hidden');
+    if (state === 'cutscene') state = 'playing';
+  }
+  evoVideo.addEventListener('ended', finishEvoCutscene);
+  btnSkipEvo.addEventListener('click', finishEvoCutscene);
+
   function getEyes() {
     const cx = player.x;
     const cy = player.y;
     const d = player.r * 2;
+    if (evoLevel >= 2) {
+      return [
+        { x: cx + (-0.05 * d), y: cy + (-0.08 * d) },
+        { x: cx + (0.10 * d), y: cy + (-0.08 * d) }
+      ];
+    }
     // Eye offsets matching face.jpg portrait crop
     return [
       { x: cx + (-0.08 * d), y: cy + (-0.165 * d) },
@@ -555,6 +582,11 @@
             addBoom(player.x, player.y, '#ff1a2b', 22);
             comboPill.textContent = '🔥 100점 돌파! 각성 국어쌤 진화!!';
             comboPill.classList.add('show');
+            state = 'cutscene';
+            player.firing = false;
+            evoOverlay.classList.remove('hidden');
+            evoVideo.currentTime = 0;
+            evoVideo.play().catch(() => {});
           } else if (combo >= 5 && evoBannerTimer <= 0) {
             comboPill.textContent = isHyper ? `⚡ ${combo} COMBO · HYPER LASER!` : `🔥 ${combo} COMBO`;
             comboPill.classList.add('show');
@@ -669,11 +701,12 @@
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.clip();
-    if (faceImg.complete && faceImg.naturalWidth > 0) {
-      const scale = Math.max((pr * 2) / faceImg.naturalWidth, (pr * 2) / faceImg.naturalHeight);
-      const dw = faceImg.naturalWidth * scale;
-      const dh = faceImg.naturalHeight * scale;
-      ctx.drawImage(faceImg, px - dw / 2, py - dh * 0.42, dw, dh);
+    const activeImg = (evoLevel >= 2 && faceEvoImg.complete && faceEvoImg.naturalWidth > 0) ? faceEvoImg : faceImg;
+    if (activeImg.complete && activeImg.naturalWidth > 0) {
+      const scale = Math.max((pr * 2) / activeImg.naturalWidth, (pr * 2) / activeImg.naturalHeight);
+      const dw = activeImg.naturalWidth * scale;
+      const dh = activeImg.naturalHeight * scale;
+      ctx.drawImage(activeImg, px - dw / 2, py - dh * (evoLevel >= 2 ? 0.45 : 0.42), dw, dh);
     } else {
       ctx.fillStyle = '#334155';
       ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
