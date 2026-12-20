@@ -276,6 +276,8 @@
   let score = 0;
   let lives = 3;
   let combo = 0;
+  let evoLevel = 1;
+  let evoBannerTimer = 0;
   let hyperTimer = 0;
   let shake = 0;
   let spawnTimer = 0;
@@ -321,7 +323,7 @@
   function startGame() {
     initAudio();
     state = 'playing';
-    score = 0; lives = 3; combo = 0; hyperTimer = 0; shake = 0;
+    score = 0; lives = 3; combo = 0; evoLevel = 1; evoBannerTimer = 0; hyperTimer = 0; shake = 0;
     spawnTimer = 0.4; elapsed = 0;
     targets = []; bolts = []; particles = [];
     player.x = W * 0.5;
@@ -444,6 +446,10 @@
       player.x += (player.targetX - player.x) * Math.min(1, dt * 12);
 
       if (hyperTimer > 0) hyperTimer = Math.max(0, hyperTimer - dt);
+      if (evoBannerTimer > 0) {
+        evoBannerTimer = Math.max(0, evoBannerTimer - dt);
+        if (evoBannerTimer === 0 && combo < 5) comboPill.classList.remove('show');
+      }
       if (shake > 0) shake = Math.max(0, shake - dt * 28);
 
       spawnTimer -= dt;
@@ -453,7 +459,8 @@
       }
 
       const eyes = getEyes();
-      const isHyper = hyperTimer > 0 || combo >= 10;
+      const isHyper = hyperTimer > 0 || combo >= 10 || evoLevel >= 2;
+      const evoMult = evoLevel === 3 ? 2.1 : evoLevel === 2 ? 1.5 : 1.0;
 
       if (player.firing) {
         if (beamMode === 'beam') {
@@ -481,7 +488,7 @@
               }
             }
             if (hit) {
-              t.hp -= (isHyper ? 12 : 6.5) * dt;
+              t.hp -= (isHyper ? 12 : 6.5) * evoMult * dt;
               t.hitFlash = 0.08;
               if (Math.random() < 0.35) addBoom(t.x, t.y, '#ff1e38', 1);
             }
@@ -538,7 +545,17 @@
           combo += 1;
           scoreEl.textContent = score;
           if (t.power === 'hyper') hyperTimer = 5.0;
-          if (combo >= 5) {
+          if (score >= 300 && evoLevel < 3) {
+            evoLevel = 3; evoBannerTimer = 3.0; shake = 12;
+            addBoom(player.x, player.y, '#facc15', 28);
+            comboPill.textContent = '👑 300점 돌파! 최종 진화: 만점 수호신 국어쌤!!';
+            comboPill.classList.add('show');
+          } else if (score >= 100 && evoLevel < 2) {
+            evoLevel = 2; evoBannerTimer = 3.0; shake = 10;
+            addBoom(player.x, player.y, '#ff1a2b', 22);
+            comboPill.textContent = '🔥 100점 돌파! 각성 국어쌤 진화!!';
+            comboPill.classList.add('show');
+          } else if (combo >= 5 && evoBannerTimer <= 0) {
             comboPill.textContent = isHyper ? `⚡ ${combo} COMBO · HYPER LASER!` : `🔥 ${combo} COMBO`;
             comboPill.classList.add('show');
           }
@@ -626,14 +643,27 @@
     }
 
     // Player Avatar Circle
-    const px = player.x, py = player.y, pr = player.r;
-    const isHyper = hyperTimer > 0 || combo >= 10;
+    const px = player.x, py = player.y, pr = player.r + (evoLevel - 1) * 4;
+    const isHyper = hyperTimer > 0 || combo >= 10 || evoLevel >= 2;
     const glowCol = '#ff1a2b';
+
+    if (evoLevel >= 2) {
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(performance.now() * 0.0025);
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, pr + 11, 0, Math.PI * 2);
+      ctx.strokeStyle = evoLevel >= 3 ? '#facc15' : '#ff4d4d';
+      ctx.lineWidth = evoLevel >= 3 ? 4 : 3;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.beginPath();
     ctx.arc(px, py, pr + 4, 0, Math.PI * 2);
-    ctx.fillStyle = player.firing ? glowCol : 'rgba(255,255,255,0.22)';
+    ctx.fillStyle = player.firing ? glowCol : (evoLevel >= 3 ? '#facc15' : evoLevel >= 2 ? '#ff4d4d' : 'rgba(255,255,255,0.22)');
     ctx.fill();
 
     ctx.beginPath();
@@ -649,6 +679,14 @@
       ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
     }
     ctx.restore();
+
+    if (evoLevel >= 2) {
+      ctx.save();
+      ctx.font = '24px Apple Color Emoji, Segoe UI Emoji, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(evoLevel >= 3 ? '👑' : '🔥', px, py - pr - 12);
+      ctx.restore();
+    }
 
     // Eye glow & Lasers
     const eyes = getEyes();
