@@ -257,6 +257,8 @@
   faceImg.src = 'face.jpg';
   const faceEvoImg = new Image();
   faceEvoImg.src = 'face_evo.png';
+  const faceMuscleImg = new Image();
+  faceMuscleImg.src = 'face_muscle.png';
   const evoOverlay = document.getElementById('evoOverlay');
   const evoVideo = document.getElementById('evoVideo');
   const btnSkipEvo = document.getElementById('btnSkipEvo');
@@ -487,7 +489,7 @@
 
       const eyes = getEyes();
       const isHyper = hyperTimer > 0 || combo >= 10 || evoLevel >= 2;
-      const evoMult = evoLevel === 3 ? 2.1 : evoLevel === 2 ? 1.5 : 1.0;
+      const evoMult = evoLevel >= 4 ? 3.2 : evoLevel === 3 ? 2.1 : evoLevel === 2 ? 1.5 : 1.0;
 
       if (player.firing) {
         if (beamMode === 'beam') {
@@ -572,7 +574,12 @@
           combo += 1;
           scoreEl.textContent = score;
           if (t.power === 'hyper') hyperTimer = 5.0;
-          if (score >= 300 && evoLevel < 3) {
+          if (score >= 1000 && evoLevel < 4) {
+            evoLevel = 4; evoBannerTimer = 3.5; shake = 15;
+            addBoom(player.x, player.y, '#facc15', 36);
+            comboPill.textContent = '💪 1000점 돌파! 근육 만렙 최종 진화 국어쌤!!';
+            comboPill.classList.add('show');
+          } else if (score >= 300 && evoLevel < 3) {
             evoLevel = 3; evoBannerTimer = 3.0; shake = 12;
             addBoom(player.x, player.y, '#facc15', 28);
             comboPill.textContent = '👑 300점 돌파! 최종 진화: 만점 수호신 국어쌤!!';
@@ -701,7 +708,11 @@
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.clip();
-    const activeImg = (evoLevel >= 2 && faceEvoImg.complete && faceEvoImg.naturalWidth > 0) ? faceEvoImg : faceImg;
+    const activeImg = (evoLevel >= 4 && faceMuscleImg.complete && faceMuscleImg.naturalWidth > 0)
+      ? faceMuscleImg
+      : (evoLevel >= 2 && faceEvoImg.complete && faceEvoImg.naturalWidth > 0)
+      ? faceEvoImg
+      : faceImg;
     if (activeImg.complete && activeImg.naturalWidth > 0) {
       const scale = Math.max((pr * 2) / activeImg.naturalWidth, (pr * 2) / activeImg.naturalHeight);
       const dw = activeImg.naturalWidth * scale;
@@ -717,7 +728,7 @@
       ctx.save();
       ctx.font = '24px Apple Color Emoji, Segoe UI Emoji, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(evoLevel >= 3 ? '👑' : '🔥', px, py - pr - 12);
+      ctx.fillText(evoLevel >= 4 ? '💪' : evoLevel >= 3 ? '👑' : '🔥', px, py - pr - 12);
       ctx.restore();
     }
 
