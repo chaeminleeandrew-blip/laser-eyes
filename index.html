@@ -333,20 +333,39 @@
   evoVideo.addEventListener('ended', finishEvoCutscene);
   btnSkipEvo.addEventListener('click', finishEvoCutscene);
 
-  function getEyes() {
-    const cx = player.x;
-    const cy = player.y;
-    const d = player.r * 2;
-    if (evoLevel >= 2) {
-      return [
-        { x: cx + (-0.05 * d), y: cy + (-0.08 * d) },
-        { x: cx + (0.10 * d), y: cy + (-0.08 * d) }
-      ];
+  function getAvatarInfo() {
+    const pr = player.r + (evoLevel - 1) * 4;
+    if (evoLevel >= 4 && faceMuscleImg.complete && faceMuscleImg.naturalWidth > 0) {
+      return {
+        img: faceMuscleImg, pr, vOff: 0.34,
+        eyes: [{ u: 0.432, v: 0.275 }, { u: 0.545, v: 0.270 }]
+      };
     }
-    // Eye offsets matching face.jpg portrait crop
+    if (evoLevel >= 2 && faceEvoImg.complete && faceEvoImg.naturalWidth > 0) {
+      return {
+        img: faceEvoImg, pr, vOff: 0.45,
+        eyes: [{ u: 0.425, v: 0.398 }, { u: 0.542, v: 0.388 }]
+      };
+    }
+    return {
+      img: faceImg, pr, vOff: 0.42,
+      eyes: [{ u: 0.415, v: 0.346 }, { u: 0.585, v: 0.338 }]
+    };
+  }
+
+  function getEyes() {
+    const { img, pr, vOff, eyes } = getAvatarInfo();
+    if (img.complete && img.naturalWidth > 0) {
+      const scale = Math.max((pr * 2) / img.naturalWidth, (pr * 2) / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      const imgX = player.x - dw / 2;
+      const imgY = player.y - dh * vOff;
+      return eyes.map(e => ({ x: imgX + e.u * dw, y: imgY + e.v * dh }));
+    }
     return [
-      { x: cx + (-0.08 * d), y: cy + (-0.165 * d) },
-      { x: cx + (0.09 * d), y: cy + (-0.175 * d) }
+      { x: player.x - pr * 0.25, y: player.y - pr * 0.1 },
+      { x: player.x + pr * 0.25, y: player.y - pr * 0.1 }
     ];
   }
 
@@ -718,16 +737,13 @@
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.clip();
-    const activeImg = (evoLevel >= 4 && faceMuscleImg.complete && faceMuscleImg.naturalWidth > 0)
-      ? faceMuscleImg
-      : (evoLevel >= 2 && faceEvoImg.complete && faceEvoImg.naturalWidth > 0)
-      ? faceEvoImg
-      : faceImg;
+    const avatarInfo = getAvatarInfo();
+    const activeImg = avatarInfo.img;
     if (activeImg.complete && activeImg.naturalWidth > 0) {
       const scale = Math.max((pr * 2) / activeImg.naturalWidth, (pr * 2) / activeImg.naturalHeight);
       const dw = activeImg.naturalWidth * scale;
       const dh = activeImg.naturalHeight * scale;
-      ctx.drawImage(activeImg, px - dw / 2, py - dh * (evoLevel >= 2 ? 0.45 : 0.42), dw, dh);
+      ctx.drawImage(activeImg, px - dw / 2, py - dh * avatarInfo.vOff, dw, dh);
     } else {
       ctx.fillStyle = '#334155';
       ctx.fillRect(px - pr, py - pr, pr * 2, pr * 2);
